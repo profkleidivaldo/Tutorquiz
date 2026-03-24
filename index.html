@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"/>
+<title>📖 Livro Inteligente</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&family=Patrick+Hand&display=swap" rel="stylesheet"/>
+<style>
+/* ═══════════ TOKENS ═══════════ */
+:root{
+  --paper:#fffef9;--paper2:#fff8ee;--ink:#2d2d2d;--ink2:#555;
+  --ok:#27ae60;--ok-g:rgba(39,174,96,.12);--ok-b:#d4edda;
+  --err:#e74c3c;--err-g:rgba(231,76,60,.12);--err-b:#f8d7da;
+  --gold:#f0c040;--gold-g:rgba(240,192,64,.15);
+  --sky:#2980b9;--sky-g:rgba(41,128,185,.12);
+  --violet:#8e44ad;--navy:#2c3e50;
+  --safe-bot:env(safe-area-inset-bottom,0px);
+  --safe-top:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;font-family:'Nunito',sans-serif;background:#e8e0d5;
+  background-image:repeating-linear-gradient(0deg,transparent,transparent 27px,rgba(0,0,0,.04) 28px);
+  color:var(--ink);overflow:hidden}
+#app{height:100dvh;display:flex;flex-direction:column}
+
+/* ═══════════ TOPBAR ═══════════ */
+#topbar{
+  flex-shrink:0;padding:calc(var(--safe-top)+10px) 16px 10px;
+  background:var(--navy);color:#fff;
+  display:flex;align-items:center;gap:10px;
+  box-shadow:0 3px 12px rgba(0,0,0,.3);z-index:10;
+}
+#tb-badge{
+  font-family:'Fredoka One',cursive;font-size:11px;
+  padding:4px 12px;border-radius:20px;color:#fff;
+  background:rgba(255,255,255,.15);white-space:nowrap;
+  max-width:160px;overflow:hidden;text-overflow:ellipsis;
+}
+#tb-progress-wrap{flex:1;min-width:0}
+#tb-progress-label{font-size:10px;opacity:.6;margin-bottom:3px;font-weight:700;letter-spacing:.4px}
+#tb-bar{height:6px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden}
+#tb-bar-fill{height:100%;border-radius:99px;background:var(--gold);transition:width .5s ease}
+#tb-pts{font-family:'Fredoka One',cursive;font-size:14px;
+  background:rgba(240,192,64,.25);border:1px solid rgba(240,192,64,.4);
+  padding:4px 10px;border-radius:20px;white-space:nowrap;flex-shrink:0}
+#prof-btn{background:rgba(255,255,255,.12);border:none;color:#fff;
+  width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:16px;
+  flex-shrink:0;display:flex;align-items:center;justify-content:center}
+#prof-btn:active{background:rgba(255,255,255,.25)}
+
+/* ═══════════ SCREENS ═══════════ */
+.screen{flex:1;overflow:hidden;display:none;flex-direction:column}
+.screen.active{display:flex}
+.scroll-body{flex:1;overflow-y:auto;padding:16px;-webkit-overflow-scrolling:touch}
+.scroll-body::-webkit-scrollbar{width:3px}
+.scroll-body::-webkit-scrollbar-thumb{background:rgba(0,0,0,.1);border-radius:2px}
+
+/* ═══════════ ONBOARDING ═══════════ */
+#screen-onboard{
+  position:fixed;inset:0;z-index:200;background:var(--navy);
+  display:flex!important;flex-direction:column;align-items:center;
+  justify-content:center;gap:20px;padding:32px;transition:opacity .4s;
+}
+#screen-onboard.hide{opacity:0;pointer-events:none}
+.ob-book{font-size:72px;animation:obFloat 3s ease-in-out infinite}
+@keyframes obFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.ob-title{font-family:'Fredoka One',cursive;font-size:26px;color:var(--gold);text-align:center;line-height:1.2}
+.ob-sub{font-size:14px;color:rgba(255,255,255,.6);text-align:center;max-width:280px}
+.ob-field{
+  width:100%;max-width:320px;padding:13px 16px;border-radius:13px;
+  border:2px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);
+  color:#fff;font-family:'Nunito',sans-serif;font-size:16px;font-weight:700;
+  outline:none;transition:border-color .2s;
+}
+.ob-field:focus{border-color:var(--gold)}
+.ob-field::placeholder{color:rgba(255,255,255,.35);font-weight:400}
+.ob-enter{
+  width:100%;max-width:320px;padding:15px;border-radius:13px;border:none;
+  background:var(--gold);color:var(--navy);font-family:'Fredoka One',cursive;
+  font-size:18px;cursor:pointer;box-shadow:0 4px 16px rgba(240,192,64,.4);
+  transition:transform .15s;
+}
+.ob-enter:active{transform:scale(.97)}
+
+/* ═══════════ HUB ═══════════ */
+#screen-hub .scroll-body{padding-bottom:20px}
+.hub-section-title{
+  font-family:'Fredoka One',cursive;font-size:15px;color:var(--navy);
+  margin:16px 0 10px;display:flex;align-items:center;gap:8px;
+}
+.hub-section-title::after{content:'';flex:1;height:1px;background:rgba(0,0,0,.1)}
+
+.av-card{
+  background:var(--paper);border-radius:16px;padding:16px 18px;
+  border:2px solid transparent;margin-bottom:12px;cursor:pointer;
+  box-shadow:3px 3px 0 rgba(0,0,0,.08);transition:all .2s;
+  display:flex;align-items:flex-start;gap:14px;
+}
+.av-card:active{transform:scale(.98)}
+.av-card.recommended{border-color:var(--gold);background:linear-gradient(135deg,#fffef9,#fff8ee)}
+.av-card.completed{opacity:.7;border-color:var(--ok)}
+.av-icon{font-size:32px;flex-shrink:0;margin-top:2px}
+.av-info{flex:1;min-width:0}
+.av-title{font-weight:900;font-size:15px;color:var(--ink);line-height:1.3;margin-bottom:4px}
+.av-meta{font-size:12px;color:var(--ink2);display:flex;gap:8px;flex-wrap:wrap}
+.av-badge{
+  font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;
+  background:rgba(41,128,185,.1);color:var(--sky);
+}
+.av-badge.done{background:var(--ok-g);color:var(--ok)}
+.av-badge.recommended{background:var(--gold-g);color:#8a6000}
+.av-score{
+  font-family:'Fredoka One',cursive;font-size:22px;
+  color:var(--ok);flex-shrink:0;align-self:center;
+}
+.hub-empty{
+  text-align:center;padding:40px 20px;color:var(--ink2);
+  background:var(--paper);border-radius:16px;
+}
+.hub-empty .e-icon{font-size:48px;margin-bottom:12px}
+
+/* ═══════════ ASSESSMENT TAKING ═══════════ */
+#screen-assessment{background:var(--paper2)}
+#av-header{
+  flex-shrink:0;padding:12px 16px 10px;background:var(--navy);color:#fff;
+  display:flex;align-items:center;gap:10px;
+}
+#av-title-bar{flex:1;min-width:0}
+#av-title-text{font-family:'Fredoka One',cursive;font-size:14px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#av-progress-text{font-size:11px;opacity:.6;margin-top:1px}
+#av-close{background:rgba(255,255,255,.12);border:none;color:#fff;
+  width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:18px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+.q-block{
+  background:var(--paper);border-radius:14px;margin-bottom:16px;
+  border:1px solid rgba(0,0,0,.08);overflow:hidden;
+  box-shadow:2px 2px 0 rgba(0,0,0,.06);
+}
+.q-block-head{
+  padding:10px 16px;display:flex;align-items:center;gap:8px;
+}
+.q-block-num{
+  font-family:'Fredoka One',cursive;font-size:13px;color:#fff;font-weight:700;
+}
+.q-type-badge{
+  font-size:10px;font-weight:800;padding:2px 7px;border-radius:99px;
+  text-transform:uppercase;letter-spacing:.4px;
+  background:rgba(255,255,255,.2);color:rgba(255,255,255,.85);
+}
+.q-block-body{padding:14px 16px}
+.q-enunciado{
+  font-size:13px;color:var(--ink2);margin-bottom:10px;
+  padding-bottom:10px;border-bottom:1px dashed rgba(0,0,0,.08);
+  line-height:1.5;
+}
+.q-img-wrap{margin-bottom:12px;border-radius:8px;overflow:hidden;background:#eee}
+.q-img{width:100%;max-height:200px;object-fit:contain;display:block}
+.q-text{font-weight:800;font-size:15px;color:var(--ink);margin-bottom:14px;line-height:1.4}
+.mc-opts{display:flex;flex-direction:column;gap:9px}
+.mc-opt{
+  display:flex;align-items:flex-start;gap:11px;padding:11px 14px;
+  border:2px solid rgba(0,0,0,.1);border-radius:12px;cursor:pointer;
+  transition:all .18s;background:var(--paper2);
+}
+.mc-opt:active{transform:scale(.98)}
+.mc-opt.sel{border-color:var(--sky);background:var(--sky-g)}
+.mc-opt.correct{border-color:var(--ok)!important;background:var(--ok-g)!important}
+.mc-opt.wrong{border-color:var(--err)!important;background:var(--err-g)!important}
+.mc-opt.locked{pointer-events:none}
+.mc-ltr{
+  width:26px;height:26px;border-radius:6px;font-weight:800;font-size:12px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;
+}
+.la{background:#E8F0FB;color:#1D4ED8}.lb{background:#FEF3E2;color:#92400E}
+.lc{background:#EAF5EE;color:#1A6B3A}.ld{background:#F8E8F4;color:#7C1E6A}
+.mc-text{font-size:14px;font-weight:600;color:var(--ink);line-height:1.4;padding-top:2px}
+.q-status{font-size:12px;font-weight:700;margin-top:10px;
+  display:flex;align-items:center;gap:5px;color:var(--ink2)}
+.q-status.done{color:var(--ok)}
+
+.open-ta{
+  width:100%;padding:12px 14px;border:2px solid rgba(0,0,0,.1);border-radius:12px;
+  font-family:'Patrick Hand',cursive;font-size:15px;color:var(--ink);
+  resize:vertical;min-height:100px;outline:none;background:var(--paper2);
+  transition:border-color .2s;line-height:1.6;
+}
+.open-ta:focus{border-color:var(--sky)}
+
+#submit-bar{
+  flex-shrink:0;padding:12px 16px calc(var(--safe-bot)+12px);
+  background:rgba(232,224,213,.97);border-top:1px solid rgba(0,0,0,.1);
+  display:flex;align-items:center;gap:12px;
+}
+#answered-info{flex:1;font-size:13px;font-weight:700;color:var(--ink2)}
+#answered-info strong{color:var(--navy)}
+#submit-btn{
+  padding:12px 24px;border-radius:99px;border:none;
+  background:var(--ok);color:#fff;font-family:'Fredoka One',cursive;
+  font-size:15px;cursor:pointer;
+  box-shadow:0 3px 10px rgba(39,174,96,.3);
+  transition:opacity .2s,transform .15s;
+}
+#submit-btn:disabled{background:#bbb;box-shadow:none;cursor:not-allowed}
+#submit-btn:not(:disabled):active{transform:scale(.97)}
+
+/* ═══════════ AI FEEDBACK ═══════════ */
+#screen-feedback{background:var(--paper2)}
+#feedback-header{
+  flex-shrink:0;padding:16px 16px 14px;
+  background:var(--navy);color:#fff;
+  display:flex;align-items:center;gap:10px;
+}
+#feedback-score-bar{
+  flex-shrink:0;padding:20px 20px 16px;
+  background:linear-gradient(135deg,var(--navy),#3d5a7a);
+  color:#fff;text-align:center;
+}
+.score-circle{
+  width:90px;height:90px;border-radius:50%;
+  border:4px solid rgba(255,255,255,.3);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  margin:0 auto 10px;background:rgba(255,255,255,.1);
+}
+.score-num{font-family:'Fredoka One',cursive;font-size:30px;line-height:1}
+.score-label{font-size:11px;opacity:.7;font-weight:700}
+#score-title{font-family:'Fredoka One',cursive;font-size:16px;margin-bottom:4px}
+#score-subtitle{font-size:13px;opacity:.7}
+
+.feedback-section{
+  background:var(--paper);border-radius:14px;margin-bottom:14px;
+  border:1px solid rgba(0,0,0,.08);overflow:hidden;
+}
+.feedback-sec-head{
+  padding:12px 16px;display:flex;align-items:center;gap:8px;
+  background:rgba(0,0,0,.03);border-bottom:1px solid rgba(0,0,0,.06);
+}
+.feedback-sec-title{font-weight:900;font-size:14px;color:var(--navy)}
+.feedback-sec-body{padding:14px 16px}
+#ai-general-text{
+  font-family:'Patrick Hand',cursive;font-size:16px;
+  line-height:1.7;color:var(--ink);
+}
+.q-feedback-item{
+  margin-bottom:14px;padding-bottom:14px;
+  border-bottom:1px dashed rgba(0,0,0,.08);
+}
+.q-feedback-item:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none}
+.q-fb-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.q-fb-num{
+  font-family:'Fredoka One',cursive;font-size:12px;color:#fff;
+  background:var(--navy);padding:2px 8px;border-radius:99px;
+}
+.q-fb-result{font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px}
+.q-fb-result.ok{background:var(--ok-g);color:var(--ok)}
+.q-fb-result.err{background:var(--err-g);color:var(--err)}
+.q-fb-text{font-size:14px;color:var(--ink);line-height:1.5;font-weight:600}
+.q-fb-comment{
+  margin-top:6px;font-size:13px;color:var(--ink2);line-height:1.5;
+  font-family:'Patrick Hand',cursive;font-size:14px;
+}
+
+.next-card{
+  background:linear-gradient(135deg,#fffef9,var(--gold-g));
+  border:2px solid var(--gold);border-radius:14px;padding:16px 18px;
+  cursor:pointer;transition:transform .2s;
+}
+.next-card:active{transform:scale(.98)}
+.next-card-label{font-size:11px;font-weight:800;color:#8a6000;
+  text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.next-card-title{font-family:'Fredoka One',cursive;font-size:17px;
+  color:var(--navy);margin-bottom:6px}
+.next-card-reason{font-size:13px;color:var(--ink2);line-height:1.4}
+.next-start-btn{
+  margin-top:12px;padding:12px 20px;border-radius:99px;border:none;
+  background:var(--gold);color:var(--navy);font-family:'Fredoka One',cursive;
+  font-size:14px;cursor:pointer;width:100%;
+  box-shadow:0 3px 10px rgba(240,192,64,.3);
+}
+
+.loading-skeleton{
+  animation:pulse 1.4s ease-in-out infinite;
+  background:linear-gradient(90deg,#eee 25%,#f5f5f5 50%,#eee 75%);
+  background-size:200% 100%;
+  border-radius:8px;height:16px;margin-bottom:8px;
+}
+@keyframes pulse{0%{background-position:200%}100%{background-position:-200%}}
+.loading-skeleton.wide{width:90%}
+.loading-skeleton.mid{width:65%}
+.loading-skeleton.short{width:40%}
+
+#back-hub-btn{
+  margin-top:16px;padding:12px;border-radius:12px;border:2px solid rgba(0,0,0,.1);
+  background:transparent;color:var(--ink2);font-family:'Nunito',sans-serif;
+  font-weight:700;font-size:14px;cursor:pointer;width:100%;
+}
+
+/* ═══════════ VOICE WIDGET ═══════════ */
+#voice-widget{
+  position:fixed;bottom:calc(var(--safe-bot)+70px);right:14px;
+  z-index:50;display:flex;flex-direction:column;align-items:flex-end;gap:8px;
+}
+#voice-bubble{
+  display:none;max-width:min(280px,72vw);
+  background:rgba(44,62,80,.95);color:#fff;
+  padding:10px 14px;border-radius:16px 16px 4px 16px;
+  font-family:'Patrick Hand',cursive;font-size:14px;line-height:1.5;
+  box-shadow:0 4px 16px rgba(0,0,0,.3);animation:bubblePop .25s cubic-bezier(.34,1.4,.64,1) both;
+}
+#voice-bubble.show{display:block}
+@keyframes bubblePop{from{opacity:0;transform:scale(.9) translateY(8px)}to{opacity:1;transform:none}}
+.vb-face{font-size:12px;opacity:.6;margin-bottom:3px}
+#mic-btn{
+  width:50px;height:50px;border-radius:50%;border:none;cursor:pointer;font-size:20px;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 16px rgba(0,0,0,.2);transition:transform .15s,background .3s;
+  background:var(--navy);color:#fff;
+}
+#mic-btn:active{transform:scale(.9)}
+#mic-btn.recording{background:var(--err);animation:micPulse 1s ease-in-out infinite}
+#mic-btn.speaking{background:var(--ok)}
+#mic-btn.thinking{background:var(--violet)}
+@keyframes micPulse{0%,100%{box-shadow:0 0 0 8px rgba(231,76,60,.15)}50%{box-shadow:0 0 0 16px rgba(231,76,60,.04)}}
+
+/* ═══════════ PROFESSOR PANEL ═══════════ */
+#prof-panel{
+  position:fixed;inset:0;z-index:500;
+  background:rgba(0,0,0,.55);backdrop-filter:blur(4px);
+  display:none;align-items:stretch;justify-content:flex-end;
+}
+#prof-panel.show{display:flex}
+#prof-inner{
+  width:min(520px,100vw);background:var(--paper);
+  display:flex;flex-direction:column;
+  box-shadow:-6px 0 32px rgba(0,0,0,.3);
+  animation:slideIn .3s cubic-bezier(.34,1.1,.64,1);
+}
+@keyframes slideIn{from{transform:translateX(100%)}to{transform:none}}
+#prof-head{
+  background:var(--navy);color:#fff;
+  padding:calc(var(--safe-top)+14px) 20px 14px;
+  display:flex;align-items:center;gap:12px;flex-shrink:0;
+}
+#prof-tabs{display:flex;border-bottom:2px solid #eee;flex-shrink:0}
+.ptab{
+  flex:1;padding:12px;font-weight:800;font-size:13px;
+  background:none;border:none;cursor:pointer;color:var(--ink2);
+  border-bottom:3px solid transparent;margin-bottom:-2px;
+  font-family:'Nunito',sans-serif;transition:color .2s;
+}
+.ptab.on{color:var(--err);border-color:var(--err)}
+#prof-body{flex:1;overflow-y:auto;padding:16px;-webkit-overflow-scrolling:touch}
+
+/* Professor form */
+.pf-label{font-size:11px;font-weight:900;color:var(--ink2);
+  text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;display:block}
+.pf-field{
+  width:100%;padding:10px 14px;border-radius:10px;
+  border:2px solid #ddd;background:var(--paper2);
+  font-family:'Nunito',sans-serif;font-size:14px;font-weight:600;
+  color:var(--ink);outline:none;transition:border-color .2s;margin-bottom:10px;
+}
+.pf-field:focus{border-color:var(--sky)}
+textarea.pf-field{resize:vertical;min-height:60px}
+.pf-section{margin-bottom:16px}
+.pf-type-row{display:flex;gap:8px;margin-bottom:12px}
+.pf-type-btn{
+  flex:1;padding:10px;border-radius:10px;font-weight:800;font-size:13px;
+  border:2px solid #ddd;background:var(--paper2);cursor:pointer;color:var(--ink2);
+  font-family:'Nunito',sans-serif;transition:all .15s;
+}
+.pf-type-btn.on{border-color:var(--sky);background:var(--sky-g);color:var(--sky)}
+
+.pf-opts-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.pf-opt-row{display:flex;align-items:center;gap:8px}
+.pf-opt-row .pf-field{margin-bottom:0;flex:1;padding:8px 10px;font-size:13px}
+.pf-opt-lbl{
+  width:26px;height:26px;border-radius:6px;font-weight:800;font-size:12px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+
+.pf-correct-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.pf-correct-pill{
+  padding:8px 4px;border:2px solid #ddd;border-radius:8px;text-align:center;
+  font-weight:800;font-size:13px;cursor:pointer;background:var(--paper2);color:var(--ink2);
+  font-family:'Nunito',sans-serif;transition:all .15s;
+}
+.pf-correct-pill.sel{border-color:var(--ok);background:var(--ok-g);color:var(--ok)}
+
+.pf-add-btn{
+  width:100%;padding:13px;border-radius:12px;border:none;
+  background:var(--navy);color:#fff;font-family:'Fredoka One',cursive;
+  font-size:15px;cursor:pointer;margin-top:4px;transition:opacity .2s;
+}
+.pf-add-btn:active{opacity:.8}
+.pf-save-btn{
+  width:100%;padding:14px;border-radius:12px;border:none;
+  background:var(--ok);color:#fff;font-family:'Fredoka One',cursive;
+  font-size:16px;cursor:pointer;margin-top:12px;
+  box-shadow:0 3px 0 rgba(39,174,96,.3);
+}
+
+/* Q list in prof */
+.pq-item{
+  background:var(--paper2);border-radius:10px;padding:10px 14px;
+  display:flex;align-items:flex-start;gap:10px;
+  border:1.5px solid #eee;margin-bottom:8px;
+}
+.pq-num{
+  font-family:'Fredoka One',cursive;font-size:12px;color:#fff;
+  background:var(--navy);padding:2px 8px;border-radius:99px;flex-shrink:0;margin-top:2px;
+}
+.pq-text{flex:1;font-size:13px;font-weight:700;color:var(--ink);line-height:1.4}
+.pq-del{background:none;border:none;font-size:16px;cursor:pointer;
+  color:var(--err);padding:2px;flex-shrink:0}
+
+/* Saved assessments list */
+.saved-av-item{
+  background:var(--paper2);border-radius:10px;padding:12px 14px;
+  display:flex;align-items:center;gap:10px;
+  border:1.5px solid #eee;margin-bottom:8px;
+}
+.saved-av-title{flex:1;font-weight:800;font-size:14px;color:var(--ink)}
+.saved-av-meta{font-size:11px;color:var(--ink2);margin-top:2px}
+
+/* ═══════════ MISC ═══════════ */
+#lvl-splash{
+  position:fixed;inset:0;z-index:300;background:rgba(44,62,80,.85);
+  backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .4s;
+}
+#lvl-splash.show{opacity:1}
+.lvl-card{
+  background:var(--paper);border-radius:20px;padding:32px 28px;text-align:center;
+  max-width:280px;width:90%;border:2px solid var(--gold);
+  animation:popQ .5s cubic-bezier(.34,1.56,.64,1);
+}
+.lvl-emoji{font-size:64px;display:block;margin-bottom:10px}
+.lvl-title{font-family:'Fredoka One',cursive;font-size:22px;color:#b8860b;margin-bottom:6px}
+.lvl-sub{font-size:14px;color:var(--ink2);font-style:italic}
+@keyframes popQ{0%{transform:scale(.95)}70%{transform:scale(1.03)}100%{transform:scale(1)}}
+
+#toast{
+  position:fixed;top:calc(var(--safe-top)+60px);left:50%;transform:translateX(-50%);
+  background:rgba(44,62,80,.95);color:#fff;
+  padding:7px 16px;border-radius:99px;font-size:13px;font-weight:700;
+  white-space:nowrap;z-index:400;opacity:0;transition:opacity .25s;pointer-events:none;
+  border:1px solid rgba(255,255,255,.1);
+}
+#toast.show{opacity:1}
+.cf{position:fixed;top:-20px;border-radius:2px;animation:cfFall 1.1s ease-in forwards;pointer-events:none;z-index:9999}
+@keyframes cfFall{0%{transform:translateY(0) rotate(0deg);opacity:1}100%{transform:translateY(100vh) rotate(540deg);opacity:0}}
+
+.divider{height:1px;background:rgba(0,0,0,.08);margin:14px 0}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- TOPBAR -->
+  <div id="topbar">
+    <div id="tb-badge">📖 Estudante</div>
+    <div id="tb-progress-wrap">
+      <div id="tb-progress-label">AGUARDANDO AVALIAÇÃO</div>
+      <div id="tb-bar"><div id="tb-bar-fill" style="width:0%"></div></div>
+    </div>
+    <div id="tb-pts">⭐ 0</div>
+    <button id="prof-btn" onclick="abrirProf()" title="Modo Professor">👩‍🏫</button>
+  </div>
+
+  <!-- HUB -->
+  <div id="screen-hub" class="screen">
+    <div class="scroll-body" id="hub-body"></div>
+  </div>
+
+  <!-- ASSESSMENT TAKING -->
+  <div id="screen-assessment" class="screen">
+    <div id="av-header">
+      <div id="av-title-bar">
+        <div id="av-title-text">Avaliação</div>
+        <div id="av-progress-text">0 de 0 respondidas</div>
+      </div>
+      <button id="av-close" onclick="confirmarSair()">✕</button>
+    </div>
+    <div class="scroll-body" id="av-body"></div>
+    <div id="submit-bar">
+      <div id="answered-info">Respondidas: <strong id="answered-count">0</strong></div>
+      <button id="submit-btn" disabled onclick="submeterAvaliacao()">Enviar Avaliação</button>
+    </div>
+  </div>
+
+  <!-- FEEDBACK -->
+  <div id="screen-feedback" class="screen">
+    <div id="feedback-header">
+      <span style="font-size:24px">📊</span>
+      <div style="flex:1">
+        <div style="font-family:'Fredoka One',cursive;font-size:15px">Resultado da Avaliação</div>
+        <div style="font-size:11px;opacity:.6" id="feedback-av-title"></div>
+      </div>
+    </div>
+    <div id="feedback-score-bar">
+      <div class="score-circle">
+        <div class="score-num" id="score-num">—</div>
+        <div class="score-label">pontos</div>
+      </div>
+      <div id="score-title">Avaliação concluída</div>
+      <div id="score-subtitle"></div>
+    </div>
+    <div class="scroll-body" id="feedback-body"></div>
+  </div>
+</div>
+
+<!-- VOICE WIDGET -->
+<div id="voice-widget">
+  <div id="voice-bubble"><div class="vb-face">📚 Bibliotecário</div><div id="vb-text"></div></div>
+  <button id="mic-btn" onclick="toggleGravar()"><span id="mic-icon">🎤</span></button>
+</div>
+
+<!-- ONBOARDING -->
+<div id="screen-onboard">
+  <div class="ob-book">📖</div>
+  <div class="ob-title">Livro Inteligente<br>Tutor IA</div>
+  <div class="ob-sub"> Avaliações com explicações personalizadas por IA</div>
+  <input class="ob-field" id="name-inp" type="text" placeholder="Seu nome completo..." maxlength="50" autocomplete="off"/>
+  <button class="ob-enter" onclick="entrar()">📖 Começar →</button>
+</div>
+
+<!-- LEVEL SPLASH -->
+<div id="lvl-splash">
+  <div class="lvl-card">
+    <span class="lvl-emoji" id="ls-e">⭐</span>
+    <div class="lvl-title" id="ls-t">Nível acima!</div>
+    <div class="lvl-sub" id="ls-s">Parabéns!</div>
+  </div>
+</div>
+
+<!-- PROFESSOR PANEL -->
+<div id="prof-panel" onclick="if(event.target===this)fecharProf()">
+  <div id="prof-inner">
+    <div id="prof-head">
+      <span style="font-size:24px">👩‍🏫</span>
+      <div style="flex:1">
+        <div style="font-family:'Fredoka One',cursive;font-size:16px">Painel do Professor</div>
+        <div style="font-size:11px;opacity:.6">Crie e gerencie avaliações</div>
+      </div>
+      <button onclick="fecharProf()" style="background:none;border:none;color:#fff;font-size:24px;cursor:pointer">×</button>
+    </div>
+    <div id="prof-tabs">
+      <button class="ptab on" onclick="profTab('criar',this)">➕ Nova Avaliação</button>
+      <button class="ptab" onclick="profTab('lista',this)">📋 Avaliações</button>
+    </div>
+    <div id="prof-body"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   CONFIG
+═══════════════════════════════════════════════════════════ */
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbxMOHTbkesOUJTMN3boYJ__55cntYboz_xhJtdic8u-DuNd0nK-fW2WQPRZuWur4mzu/exec';
+
+/* ═══════════════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════════════ */
+let S = {
+  sid:   localStorage.getItem('li_sid') || ('li_'+Date.now()+'_'+Math.random().toString(36).slice(2,6)),
+  nome:  localStorage.getItem('li_nome') || '',
+  nivel: localStorage.getItem('li_nivel') || 'Iniciante',
+  pts:   +(localStorage.getItem('li_pts') || 0),
+  ac:    +(localStorage.getItem('li_ac')  || 0),
+  er:    +(localStorage.getItem('li_er')  || 0),
+  dif:   JSON.parse(localStorage.getItem('li_dif') || '[]'),
+};
+localStorage.setItem('li_sid', S.sid);
+
+let assessments      = [];  // loaded from GAS
+let currentAv        = null;
+let currentAnswers   = {};  // {qIdx: value}
+let totalQ           = 0;
+let lastFeedback     = JSON.parse(localStorage.getItem('li_lastFeedback') || 'null');
+let completions      = JSON.parse(localStorage.getItem('li_completions') || '{}');
+// {avId: {score, date, pct}}
+
+// Professor form state
+let profQuestions    = [];
+let profQType        = 'mc';
+let profCorrect      = 0;
+let profImgData      = '';
+let profCurrentTab   = 'criar';
+
+let gravando = false, ttsOk = false, mr = null, achunks = [];
+let _introTimer = null;
+
+// ── Speech queue: prevents overlapping voices ──────────────────
+const _falaQueue = [];     // [{txt, onEnd}]
+let   _falando   = false;
+
+function falarQueue(txt, onEnd) {
+  _falaQueue.push({ txt, onEnd });
+  _processFalaQueue();
+}
+
+function _processFalaQueue() {
+  if (_falando || !_falaQueue.length) return;
+  const { txt, onEnd } = _falaQueue.shift();
+  _falando = true;
+  _falarAgora(txt, () => { _falando = false; if (onEnd) onEnd(); _processFalaQueue(); });
+}
+
+function _falarAgora(txt, onEnd) {
+  if (!window.speechSynthesis || !txt) { if (onEnd) onEnd(); return; }
+  window.speechSynthesis.cancel();
+  const cl = txt.replace(/<[^>]+>/g,'').replace(/[⭐🌟✨]/gu,'').replace(/\n+/g,'. ').trim();
+  if (!cl) { if (onEnd) onEnd(); return; }
+  const u = new SpeechSynthesisUtterance(cl);
+  const v = getVoz(); if (v) u.voice = v;
+  u.lang='pt-BR'; u.rate=0.88; u.pitch=1.05; u.volume=1;
+  u.onstart = () => { ttsOk=true; setMicState('speaking'); };
+  u.onend   = () => { ttsOk=false; setMicState('idle'); if (onEnd) onEnd(); };
+  u.onerror = e => {
+    if(e.error!=='interrupted'&&e.error!=='canceled') console.warn('TTS:',e.error);
+    ttsOk=false; setMicState('idle'); if (onEnd) onEnd();
+  };
+  ttsOk = true;
+  setTimeout(() => window.speechSynthesis.speak(u), 60);
+}
+
+// Per-answer comment debounce (only for open questions)
+let _openTimer = {};
+
+/* ═══════════════════════════════════════════════════════════
+   SCREEN MANAGER
+═══════════════════════════════════════════════════════════ */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById('screen-'+id);
+  if (el) el.classList.add('active');
+}
+
+/* ═══════════════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', async () => {
+  document.getElementById('name-inp').addEventListener('keydown', e => {
+    if (e.key === 'Enter') entrar();
+  });
+  if (S.nome) {
+    document.getElementById('screen-onboard').style.display = 'none';
+    atualizarTopbar();
+    await carregarAvaliações();
+    renderHub();
+    showScreen('hub');
+    setTimeout(() => libFalar(`Olá de novo! Temos ${assessments.length} avaliação${assessments.length!==1?'s':''} disponível${assessments.length!==1?'is':''} para você.`), 700);
+  }
+});
+
+async function entrar() {
+  const nome = document.getElementById('name-inp').value.trim();
+  if (!nome || nome.length < 2) { showToast('✍️ Escreva seu nome!'); return; }
+  S.nome = nome;
+  localStorage.setItem('li_nome', nome);
+  document.getElementById('screen-onboard').classList.add('hide');
+  setTimeout(() => document.getElementById('screen-onboard').style.display = 'none', 400);
+  atualizarTopbar();
+  gasPost({ action:'salvar_aluno', ...S, pontos:S.pts, acertos:S.ac, erros:S.er }).catch(()=>{});
+  await carregarAvaliações();
+  renderHub();
+  showScreen('hub');
+  setTimeout(() => libFalar(`Olá, ${nome}! Aqui você vai responder avaliações e receber explicações personalizadas. Escolha uma para começar!`), 900);
+}
+window.entrar = entrar;
+
+/* ═══════════════════════════════════════════════════════════
+   LOAD ASSESSMENTS
+═══════════════════════════════════════════════════════════ */
+async function carregarAvaliações() {
+  try {
+    const r = await gasPost({ action: 'listar_avaliacoes' });
+    if (r.ok && Array.isArray(r.avaliacoes)) assessments = r.avaliacoes;
+  } catch(e) { /* works offline with empty */ }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   HUB
+═══════════════════════════════════════════════════════════ */
+function renderHub() {
+  const body = document.getElementById('hub-body');
+  atualizarTopbar();
+
+  if (!assessments.length) {
+    body.innerHTML = `
+      <div class="hub-empty">
+        <div class="e-icon">📚</div>
+        <p style="font-weight:800;font-size:16px;margin-bottom:8px">Nenhuma avaliação disponível</p>
+        <p style="font-size:13px;color:var(--ink2)">Aguardando o professor adicionar avaliações.<br>Use o botão 👩‍🏫 para criar avaliações.</p>
+      </div>`;
+    return;
+  }
+
+  // Classify assessments
+  const done   = assessments.filter(a => completions[a.id]);
+  const pending = assessments.filter(a => !completions[a.id]);
+
+  // Recommended: from lastFeedback or first pending
+  const recId  = lastFeedback?.proximo_id;
+  const rec    = recId ? assessments.find(a => a.id === recId) : pending[0];
+  const others = pending.filter(a => a.id !== rec?.id);
+
+  let html = '';
+
+  if (rec) {
+    html += `<div style="margin-bottom:4px;margin-top:4px">`;
+    html += `<div class="hub-section-title">🎯 Recomendada para você</div>`;
+    html += buildAvCard(rec, true);
+    html += `</div>`;
+  }
+
+  if (others.length) {
+    html += `<div class="hub-section-title">📋 Disponíveis</div>`;
+    others.forEach(a => html += buildAvCard(a, false));
+  }
+
+  if (done.length) {
+    html += `<div class="hub-section-title">✅ Concluídas</div>`;
+    done.forEach(a => html += buildAvCard(a, false, true));
+  }
+
+  body.innerHTML = html;
+}
+
+function buildAvCard(av, isRec, isDone) {
+  const comp = completions[av.id];
+  const pct  = comp ? comp.pct : null;
+  const qCount = av.questions?.length || 0;
+  const recBadge = isRec ? `<span class="av-badge recommended">⭐ Recomendada</span>` : '';
+  const doneBadge = isDone ? `<span class="av-badge done">✓ Concluída</span>` : '';
+  const scoreEl = pct !== null ? `<div class="av-score">${pct}%</div>` : '';
+  return `
+    <div class="av-card${isRec?' recommended':''}${isDone?' completed':''}" onclick="iniciarAvaliacao('${av.id}')">
+      <div class="av-icon">${av.icon||'📋'}</div>
+      <div class="av-info">
+        <div class="av-title">${av.titulo}</div>
+        <div class="av-meta">
+          <span>${qCount} questão${qCount!==1?'s':''}</span>
+          ${recBadge}${doneBadge}
+        </div>
+      </div>
+      ${scoreEl}
+    </div>`;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   ASSESSMENT TAKING
+═══════════════════════════════════════════════════════════ */
+function iniciarAvaliacao(id) {
+  currentAv = assessments.find(a => a.id === id);
+  if (!currentAv) { showToast('⚠️ Avaliação não encontrada'); return; }
+  currentAnswers = {};
+  totalQ = currentAv.questions.length;
+  showScreen('assessment');
+  document.getElementById('av-title-text').textContent = currentAv.titulo;
+  document.getElementById('av-progress-text').textContent = `0 de ${totalQ} respondidas`;
+  buildAssessmentUI();
+  // Immediate local greeting while AI intro loads
+  libFalar(`Abrindo a avaliação "${currentAv.titulo}". Preparando uma explicação para você...`);
+  // Async AI intro — explains the topic before student starts answering
+  solicitarIntroAvaliacao(currentAv);
+}
+window.iniciarAvaliacao = iniciarAvaliacao;
+
+async function solicitarIntroAvaliacao(av) {
+  try {
+    const r = await gasPost({
+      action: 'introduzir_avaliacao',
+      avaliacao: { titulo: av.titulo, questions: av.questions },
+      estudante: { nome: S.nome, nivel: S.nivel, pts: S.pts, ac: S.ac, er: S.er, dif: S.dif },
+    });
+    if (r.ok && r.fala) libFalar(r.fala);
+  } catch(e) { /* silent */ }
+}
+
+function buildAssessmentUI() {
+  const body = document.getElementById('av-body');
+  const L    = ['A','B','C','D'];
+  const LC   = ['la','lb','lc','ld'];
+  let html   = '';
+
+  currentAv.questions.forEach((q, i) => {
+    const typeLabel = q.type === 'mc'
+      ? '<span class="q-type-badge">Múltipla Escolha</span>'
+      : '<span class="q-type-badge">Dissertativa</span>';
+
+    // Generate a color based on index
+    const colors = ['#e74c3c','#e67e22','#27ae60','#2980b9','#8e44ad','#16a085','#d4ac0d','#c0392b'];
+    const color = colors[i % colors.length];
+
+    let bodyHtml = '';
+    if (q.image) bodyHtml += `<div class="q-img-wrap"><img src="${q.image}" class="q-img" alt=""></div>`;
+    if (q.enunciado) bodyHtml += `<div class="q-enunciado">${q.enunciado}</div>`;
+    bodyHtml += `<div class="q-text">${q.question}</div>`;
+
+    if (q.type === 'mc') {
+      bodyHtml += `<div class="mc-opts">`;
+      (q.choices||[]).forEach((c, ci) => {
+        bodyHtml += `<div class="mc-opt" id="opt-${i}-${ci}" onclick="pickMC(${i},${ci})">
+          <div class="mc-ltr ${LC[ci]}">${L[ci]}</div>
+          <div class="mc-text">${c}</div>
+        </div>`;
+      });
+      bodyHtml += `</div>`;
+    } else {
+      bodyHtml += `<textarea class="open-ta" id="open-${i}" placeholder="Escreva sua resposta..." oninput="pickOpen(${i},this.value)"></textarea>`;
+    }
+
+    bodyHtml += `<div class="q-status" id="qs-${i}">○ Não respondida</div>`;
+
+    html += `<div class="q-block" id="qb-${i}">
+      <div class="q-block-head" style="background:${color}">
+        <div class="q-block-num">Questão ${i+1} de ${totalQ}</div>
+        ${typeLabel}
+      </div>
+      <div class="q-block-body">${bodyHtml}</div>
+    </div>`;
+  });
+
+  body.innerHTML = html;
+  body.scrollTop = 0;
+}
+
+function pickMC(qi, ci) {
+  const prev = currentAnswers[qi];
+  // Deselect previous
+  if (prev !== undefined) {
+    document.getElementById(`opt-${qi}-${prev}`)?.classList.remove('sel');
+  }
+  currentAnswers[qi] = ci;
+  document.getElementById(`opt-${qi}-${ci}`)?.classList.add('sel');
+  document.getElementById(`qs-${qi}`).textContent = '✓ Respondida';
+  document.getElementById(`qs-${qi}`).className = 'q-status done';
+  updateSubmitBar();
+  // Only comment if it's a fresh answer (not changing a previous one)
+  if (prev === undefined) comentarRespostaMC(qi, ci);
+}
+window.pickMC = pickMC;
+
+async function comentarRespostaMC(qi, ci) {
+  if (!currentAv) return;
+  const q = currentAv.questions[qi];
+  if (!q) return;
+  try {
+    const r = await gasPost({
+      action: 'comentar_resposta',
+      questao: { type: 'mc', question: q.question, choices: q.choices, answer: q.answer },
+      resposta: { escolha: ci },
+      estudante: { nivel: S.nivel },
+    });
+    if (r.ok && r.fala) libFalar(r.fala);
+  } catch(e) { /* silent */ }
+}
+
+function pickOpen(qi, val) {
+  if (val.trim()) {
+    currentAnswers[qi] = val.trim();
+    document.getElementById(`qs-${qi}`).textContent = '✓ Respondida';
+    document.getElementById(`qs-${qi}`).className = 'q-status done';
+    // Debounce: comment 3s after user stops typing
+    clearTimeout(_openTimer[qi]);
+    _openTimer[qi] = setTimeout(() => comentarRespostaOpen(qi, val.trim()), 3000);
+  } else {
+    delete currentAnswers[qi];
+    clearTimeout(_openTimer[qi]);
+    document.getElementById(`qs-${qi}`).textContent = '○ Não respondida';
+    document.getElementById(`qs-${qi}`).className = 'q-status';
+  }
+  updateSubmitBar();
+}
+window.pickOpen = pickOpen;
+
+async function comentarRespostaOpen(qi, texto) {
+  if (!currentAv) return;
+  const q = currentAv.questions[qi];
+  if (!q) return;
+  try {
+    const r = await gasPost({
+      action: 'comentar_resposta',
+      questao: { type: 'open', question: q.question, expectedAnswer: q.expectedAnswer || '' },
+      resposta: { texto },
+      estudante: { nivel: S.nivel },
+    });
+    if (r.ok && r.fala) libFalar(r.fala);
+  } catch(e) { /* silent */ }
+}
+
+function updateSubmitBar() {
+  const cnt = Object.keys(currentAnswers).length;
+  document.getElementById('answered-count').textContent = cnt;
+  document.getElementById('av-progress-text').textContent = `${cnt} de ${totalQ} respondidas`;
+  document.getElementById('submit-btn').disabled = cnt < totalQ;
+
+  // Topbar progress
+  document.getElementById('tb-bar-fill').style.width = Math.round(cnt/totalQ*100)+'%';
+  document.getElementById('tb-progress-label').textContent = `RESPONDIDAS — ${cnt} / ${totalQ}`;
+}
+
+function confirmarSair() {
+  if (confirm('Sair da avaliação? Suas respostas serão perdidas.')) {
+    showScreen('hub');
+    renderHub();
+    resetTopbarProgress();
+  }
+}
+window.confirmarSair = confirmarSair;
+
+function resetTopbarProgress() {
+  document.getElementById('tb-bar-fill').style.width = '0%';
+  document.getElementById('tb-progress-label').textContent = 'AGUARDANDO AVALIAÇÃO';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   SUBMIT + AI ANALYSIS
+═══════════════════════════════════════════════════════════ */
+async function submeterAvaliacao() {
+  if (Object.keys(currentAnswers).length < totalQ) return;
+
+  const L = ['A','B','C','D'];
+  // Build responses array
+  const respostas = currentAv.questions.map((q, i) => {
+    if (q.type === 'mc') {
+      const chosen = currentAnswers[i];
+      return {
+        num: i+1,
+        type: 'mc',
+        question: q.question,
+        enunciado: q.enunciado || '',
+        choices: q.choices,
+        answer: chosen,
+        correctAnswer: q.answer,
+        answerText: q.choices[chosen],
+        correctText: q.choices[q.answer],
+        correct: chosen === q.answer,
+      };
+    } else {
+      return {
+        num: i+1,
+        type: 'open',
+        question: q.question,
+        enunciado: q.enunciado || '',
+        answer: currentAnswers[i] || '',
+        expectedAnswer: q.expectedAnswer || '',
+      };
+    }
+  });
+
+  // Calculate preliminary score
+  const mcR   = respostas.filter(r => r.type === 'mc');
+  const acertos = mcR.filter(r => r.correct).length;
+  const pct   = mcR.length > 0 ? Math.round((acertos / mcR.length) * 100) : null;
+
+  // Save locally
+  completions[currentAv.id] = { pct, date: new Date().toISOString(), acertos, total: mcR.length };
+  localStorage.setItem('li_completions', JSON.stringify(completions));
+
+  // Update student stats
+  S.ac += acertos; S.er += (mcR.length - acertos);
+  S.pts += acertos * 10;
+  if (S.ac > 0 && S.ac % 15 === 0) subirNivel();
+  salvarLocal(); atualizarTopbar();
+
+  // Show feedback screen with loading
+  showScreen('feedback');
+  document.getElementById('feedback-av-title').textContent = currentAv.titulo;
+  document.getElementById('score-num').textContent = pct !== null ? pct+'%' : '—';
+  document.getElementById('score-title').textContent = pct === null ? 'Avaliação dissertativa' : pct >= 70 ? '🏅 Excelente desempenho!' : pct >= 40 ? '📊 Bom esforço!' : '📋 Continue estudando!';
+  document.getElementById('score-subtitle').textContent = mcR.length > 0 ? `${acertos} de ${mcR.length} questões de múltipla escolha corretas` : 'Avaliação dissertativa — aguardando correção';
+  renderFeedbackLoading();
+  resetTopbarProgress();
+
+  // Highlight answers on assessment screen (background)
+  highlightAnswers(respostas);
+
+  // Save response to GAS
+  gasPost({
+    action: 'salvar_resposta',
+    avaliacao_id: currentAv.id,
+    avaliacao_titulo: currentAv.titulo,
+    estudante: S,
+    respostas,
+    pontuacao: pct,
+    acertos,
+    total_mc: mcR.length,
+  }).catch(()=>{});
+
+  // Request AI analysis
+  try {
+    const r = await gasPost({
+      action: 'analisar_resposta',
+      avaliacao: { id: currentAv.id, titulo: currentAv.titulo },
+      respostas,
+      estudante: { nome: S.nome, nivel: S.nivel, pts: S.pts, ac: S.ac, er: S.er, dif: S.dif },
+      avaliacoes_disponiveis: assessments.map(a => ({ id: a.id, titulo: a.titulo, icon: a.icon||'📋' })),
+    });
+
+    if (r.ok && r.analise) {
+      lastFeedback = r.analise;
+      localStorage.setItem('li_lastFeedback', JSON.stringify(lastFeedback));
+      renderFeedback(lastFeedback, respostas);
+      // TTS: read general feedback
+      if (lastFeedback.feedback_geral) libFalar(lastFeedback.feedback_geral);
+    } else {
+      renderFeedbackSimple(respostas, pct, acertos, mcR.length);
+    }
+  } catch(e) {
+    renderFeedbackSimple(respostas, pct, acertos, mcR.length);
+  }
+}
+window.submeterAvaliacao = submeterAvaliacao;
+
+function highlightAnswers(respostas) {
+  respostas.forEach((r, i) => {
+    if (r.type !== 'mc') return;
+    const correctEl = document.getElementById(`opt-${i}-${r.correctAnswer}`);
+    const wrongEl   = r.correct ? null : document.getElementById(`opt-${i}-${r.answer}`);
+    document.querySelectorAll(`[id^="opt-${i}-"]`).forEach(el => el.classList.add('locked'));
+    if (correctEl) correctEl.classList.add('correct');
+    if (wrongEl)   wrongEl.classList.add('wrong');
+  });
+}
+
+function renderFeedbackLoading() {
+  document.getElementById('feedback-body').innerHTML = `
+    <div style="padding:16px">
+      <div class="feedback-section">
+        <div class="feedback-sec-head"><div class="feedback-sec-title">🤖 Análise da IA</div></div>
+        <div class="feedback-sec-body">
+          <div class="loading-skeleton wide"></div>
+          <div class="loading-skeleton mid"></div>
+          <div class="loading-skeleton short"></div>
+          <div style="margin-top:12px;font-size:13px;color:var(--ink2);font-style:italic">
+            Analisando suas respostas com inteligência artificial...
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderFeedback(analise, respostas) {
+  const L = ['A','B','C','D'];
+  let html = '<div style="padding:16px">';
+
+  // AI general feedback
+  html += `<div class="feedback-section">
+    <div class="feedback-sec-head"><div class="feedback-sec-title">🤖 Análise Personalizada</div></div>
+    <div class="feedback-sec-body">
+      <div id="ai-general-text">${analise.feedback_geral || ''}</div>`;
+
+  if (analise.padrao_dificuldade) {
+    html += `<div style="margin-top:12px;padding:10px 14px;background:var(--err-g);
+      border-radius:10px;border-left:4px solid var(--err);font-size:13px;font-weight:700;color:var(--err)">
+      ⚠️ Padrão detectado: ${analise.padrao_dificuldade}
+    </div>`;
+  }
+  html += `</div></div>`;
+
+  // Per-question feedback
+  if (analise.por_questao?.length) {
+    html += `<div class="feedback-section">
+      <div class="feedback-sec-head"><div class="feedback-sec-title">📝 Por Questão</div></div>
+      <div class="feedback-sec-body">`;
+
+    analise.por_questao.forEach(item => {
+      const resp = respostas?.[item.num - 1];
+      const isOk = item.ok;
+      html += `<div class="q-feedback-item">
+        <div class="q-fb-head">
+          <span class="q-fb-num">Q${item.num}</span>
+          <span class="q-fb-result ${isOk?'ok':'err'}">${isOk?'✓ Acertou':'✗ Errou'}</span>
+        </div>
+        ${resp ? `<div class="q-fb-text">${resp.question}</div>` : ''}
+        <div class="q-fb-comment">${item.comentario}</div>
+      </div>`;
+    });
+    html += `</div></div>`;
+  }
+
+  // Next recommendation
+  const nextAv = analise.proximo_id
+    ? assessments.find(a => a.id === analise.proximo_id)
+    : assessments.find(a => !completions[a.id]);
+
+  if (nextAv) {
+    html += `<div class="next-card" onclick="iniciarAvaliacao('${nextAv.id}')">
+      <div class="next-card-label">🎯 Próxima avaliação recomendada</div>
+      <div class="next-card-title">${nextAv.icon||'📋'} ${nextAv.titulo}</div>
+      <div class="next-card-reason">${analise.motivacao_proximo || 'Continue praticando para consolidar o aprendizado.'}</div>
+      <button class="next-start-btn">Iniciar agora →</button>
+    </div>`;
+  }
+
+  html += `<button class="back-hub-btn" id="back-hub-btn" onclick="voltarHub()" style="
+    margin-top:16px;padding:12px;border-radius:12px;border:2px solid rgba(0,0,0,.1);
+    background:transparent;color:var(--ink2);font-family:'Nunito',sans-serif;
+    font-weight:700;font-size:14px;cursor:pointer;width:100%
+  ">← Voltar para a lista</button>`;
+
+  html += '</div>';
+  document.getElementById('feedback-body').innerHTML = html;
+
+  // Confetti for good scores
+  const pct = analise.acertos != null && analise.total_mc > 0
+    ? Math.round(analise.acertos / analise.total_mc * 100) : null;
+  if (pct !== null && pct >= 70) { spawnConfetti(); spawnConfetti(); }
+}
+
+function renderFeedbackSimple(respostas, pct, acertos, totalMc) {
+  const L = ['A','B','C','D'];
+  let html = '<div style="padding:16px">';
+
+  html += `<div class="feedback-section">
+    <div class="feedback-sec-head"><div class="feedback-sec-title">📝 Suas respostas</div></div>
+    <div class="feedback-sec-body">`;
+
+  respostas.forEach(r => {
+    const isOk = r.type === 'mc' ? r.correct : null;
+    html += `<div class="q-feedback-item">
+      <div class="q-fb-head">
+        <span class="q-fb-num">Q${r.num}</span>
+        ${r.type === 'mc'
+          ? `<span class="q-fb-result ${isOk?'ok':'err'}">${isOk?'✓ Acerto':'✗ Erro'}</span>`
+          : `<span class="q-fb-result" style="background:var(--gold-g);color:var(--gold)">📝 Dissertativa</span>`}
+      </div>
+      <div class="q-fb-text">${r.question}</div>
+      ${r.type === 'mc' && !r.correct
+        ? `<div class="q-fb-comment" style="color:var(--err)">Sua resposta: ${L[r.answer]} — ${r.answerText}<br>
+           <span style="color:var(--ok)">Resposta correta: ${L[r.correctAnswer]} — ${r.correctText}</span></div>`
+        : r.type === 'open'
+        ? `<div class="q-fb-comment">Resposta enviada: "${r.answer}"</div>`
+        : ''
+      }
+    </div>`;
+  });
+
+  html += `</div></div>`;
+
+  const nextAv = assessments.find(a => !completions[a.id]);
+  if (nextAv) {
+    html += `<div class="next-card" onclick="iniciarAvaliacao('${nextAv.id}')">
+      <div class="next-card-label">📚 Próxima disponível</div>
+      <div class="next-card-title">${nextAv.icon||'📋'} ${nextAv.titulo}</div>
+      <div class="next-card-reason">Continue praticando para consolidar o aprendizado.</div>
+      <button class="next-start-btn">Iniciar →</button>
+    </div>`;
+  }
+
+  html += `<button onclick="voltarHub()" style="margin-top:16px;padding:12px;border-radius:12px;
+    border:2px solid rgba(0,0,0,.1);background:transparent;color:var(--ink2);
+    font-family:'Nunito',sans-serif;font-weight:700;font-size:14px;cursor:pointer;width:100%">
+    ← Voltar para a lista</button></div>`;
+
+  document.getElementById('feedback-body').innerHTML = html;
+}
+
+function voltarHub() {
+  showScreen('hub');
+  renderHub();
+}
+window.voltarHub = voltarHub;
+
+/* ═══════════════════════════════════════════════════════════
+   PROFESSOR PANEL
+═══════════════════════════════════════════════════════════ */
+function abrirProf() {
+  document.getElementById('prof-panel').classList.add('show');
+  renderProfBody();
+}
+window.abrirProf = abrirProf;
+
+function fecharProf() {
+  document.getElementById('prof-panel').classList.remove('show');
+  profQuestions = [];
+  profImgData = '';
+}
+window.fecharProf = fecharProf;
+
+function profTab(tab, el) {
+  profCurrentTab = tab;
+  document.querySelectorAll('.ptab').forEach(t => t.classList.remove('on'));
+  el.classList.add('on');
+  renderProfBody();
+}
+window.profTab = profTab;
+
+function renderProfBody() {
+  document.getElementById('prof-body').innerHTML =
+    profCurrentTab === 'criar' ? renderProfForm() : renderProfLista();
+}
+
+function renderProfForm() {
+  const L   = ['A','B','C','D'];
+  const LC  = ['la','lb','lc','ld'];
+  const qList = profQuestions.length === 0 ? `
+    <div style="text-align:center;padding:20px;color:var(--ink2)">
+      <div style="font-size:32px;margin-bottom:8px">📝</div>
+      <p style="font-size:13px">Nenhuma questão adicionada ainda.</p>
+    </div>` : profQuestions.map((q,i) => `
+      <div class="pq-item">
+        <span class="pq-num">${i+1}</span>
+        <span class="pq-text">${q.question}</span>
+        <button class="pq-del" onclick="profDelQ(${i})">🗑</button>
+      </div>`).join('');
+
+  const opts = L.map((l,i) => `
+    <div class="pf-opt-row">
+      <div class="pf-opt-lbl ${LC[i]}">${l}</div>
+      <input class="pf-field" id="pf-opt-${i}" placeholder="Alternativa ${l}...">
+    </div>`).join('');
+
+  const correct = [0,1,2,3].map(i =>
+    `<div class="pf-correct-pill${profCorrect===i?' sel':''}" onclick="profSetCorrect(${i})">${L[i]}</div>`
+  ).join('');
+
+  return `
+    <!-- Assessment title -->
+    <div class="pf-section">
+      <label class="pf-label">Título da Avaliação</label>
+      <input class="pf-field" id="pf-av-titulo" placeholder="Ex: Avaliação — Substantivos e Adjetivos">
+      <div style="display:flex;gap:8px">
+        <div style="flex:1">
+          <label class="pf-label">Ícone</label>
+          <input class="pf-field" id="pf-av-icon" placeholder="📋" maxlength="4" style="text-align:center;font-size:20px">
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Question form -->
+    <div class="pf-section">
+      <label class="pf-label">Tipo da questão</label>
+      <div class="pf-type-row">
+        <button class="pf-type-btn${profQType==='mc'?' on':''}" onclick="profSetType('mc')">🔘 Múltipla Escolha</button>
+        <button class="pf-type-btn${profQType==='open'?' on':''}" onclick="profSetType('open')">✍️ Dissertativa</button>
+      </div>
+
+      <label class="pf-label">Contexto / Enunciado</label>
+      <textarea class="pf-field" id="pf-enunciado" rows="2" placeholder="Texto base, contexto ou situação..."></textarea>
+
+      <label class="pf-label">URL de Imagem (opcional)</label>
+      <input class="pf-field" id="pf-img" placeholder="https://...">
+
+      <label class="pf-label">Pergunta</label>
+      <input class="pf-field" id="pf-question" placeholder="O que a questão pede?">
+
+      ${profQType === 'mc' ? `
+        <label class="pf-label">Alternativas</label>
+        <div class="pf-opts-grid">${opts}</div>
+        <label class="pf-label">Gabarito — Resposta correta</label>
+        <div class="pf-correct-row">${correct}</div>
+      ` : `
+        <label class="pf-label">Gabarito esperado (referência do professor)</label>
+        <textarea class="pf-field" id="pf-expected" rows="3" placeholder="Descreva os pontos esperados na resposta..."></textarea>
+      `}
+
+      <button class="pf-add-btn" onclick="profAddQ()">+ Adicionar Questão</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Q list preview -->
+    <div class="pf-section">
+      <label class="pf-label">Questões adicionadas (${profQuestions.length})</label>
+      ${qList}
+    </div>
+
+    <button class="pf-save-btn" onclick="profSalvarAv()">☁️ Salvar Avaliação no Servidor</button>
+    <div style="height:20px"></div>`;
+}
+
+function renderProfLista() {
+  if (!assessments.length) return `
+    <div style="text-align:center;padding:32px;color:var(--ink2)">
+      <div style="font-size:40px;margin-bottom:10px">📭</div>
+      <p style="font-weight:800">Nenhuma avaliação criada</p>
+      <p style="font-size:13px;margin-top:4px">Use a aba "Nova Avaliação" para criar.</p>
+    </div>`;
+
+  return assessments.map(av => `
+    <div class="saved-av-item">
+      <div style="font-size:24px;flex-shrink:0">${av.icon||'📋'}</div>
+      <div style="flex:1;min-width:0">
+        <div class="saved-av-title">${av.titulo}</div>
+        <div class="saved-av-meta">${av.questions?.length||0} questões · ${av.criado_em ? new Date(av.criado_em).toLocaleDateString('pt-BR') : '—'}</div>
+      </div>
+      <button onclick="profDeletarAv('${av.id}')" style="background:none;border:none;font-size:18px;cursor:pointer;color:var(--err);padding:4px">🗑</button>
+    </div>`).join('');
+}
+
+function profSetType(type) {
+  _profTitulo = document.getElementById('pf-av-titulo')?.value || _profTitulo;
+  _profIcon   = document.getElementById('pf-av-icon')?.value   || _profIcon;
+  profQType = type;
+  renderProfBody();
+  const tEl = document.getElementById('pf-av-titulo');
+  const iEl = document.getElementById('pf-av-icon');
+  if (tEl) tEl.value = _profTitulo;
+  if (iEl) iEl.value = _profIcon;
+}
+window.profSetType = profSetType;
+
+function profSetCorrect(v) {
+  profCorrect = v;
+  document.querySelectorAll('.pf-correct-pill').forEach((el,i) =>
+    el.classList.toggle('sel', i === v)
+  );
+}
+window.profSetCorrect = profSetCorrect;
+
+function profDelQ(idx) {
+  _profTitulo = document.getElementById('pf-av-titulo')?.value || _profTitulo;
+  _profIcon   = document.getElementById('pf-av-icon')?.value   || _profIcon;
+  profQuestions.splice(idx, 1);
+  renderProfBody();
+  const tEl = document.getElementById('pf-av-titulo');
+  const iEl = document.getElementById('pf-av-icon');
+  if (tEl) tEl.value = _profTitulo;
+  if (iEl) iEl.value = _profIcon;
+}
+window.profDelQ = profDelQ;
+
+// Persistent title/icon survive re-renders
+let _profTitulo = '';
+let _profIcon   = '';
+
+function profAddQ() {
+  const question   = document.getElementById('pf-question')?.value.trim();
+  const enunciado  = document.getElementById('pf-enunciado')?.value.trim();
+  const image      = document.getElementById('pf-img')?.value.trim();
+
+  if (!question) { showToast('⚠️ Preencha a pergunta!'); return; }
+
+  const q = { type: profQType, question, enunciado: enunciado||'', image: image||'' };
+
+  if (profQType === 'mc') {
+    const choices = [0,1,2,3].map(i => document.getElementById(`pf-opt-${i}`)?.value.trim() || '');
+    if (choices.some(c => !c)) { showToast('⚠️ Preencha todas as alternativas!'); return; }
+    q.choices = choices;
+    q.answer  = profCorrect;
+  } else {
+    q.expectedAnswer = document.getElementById('pf-expected')?.value.trim() || '';
+  }
+
+  // Save title/icon BEFORE re-render (innerHTML wipes the values)
+  _profTitulo = document.getElementById('pf-av-titulo')?.value || _profTitulo;
+  _profIcon   = document.getElementById('pf-av-icon')?.value   || _profIcon;
+
+  profQuestions.push(q);
+  showToast('✅ Questão adicionada!');
+  profCorrect = 0;
+  renderProfBody();
+
+  // Restore title/icon AFTER re-render
+  const tEl = document.getElementById('pf-av-titulo');
+  const iEl = document.getElementById('pf-av-icon');
+  if (tEl) tEl.value = _profTitulo;
+  if (iEl) iEl.value = _profIcon;
+}
+window.profAddQ = profAddQ;
+
+async function profSalvarAv() {
+  // Read from DOM, fall back to _profTitulo saved before last re-render
+  const titulo = (document.getElementById('pf-av-titulo')?.value.trim()) || _profTitulo;
+  const icon   = (document.getElementById('pf-av-icon')?.value.trim()) || _profIcon || '📋';
+  if (!titulo)              { showToast('⚠️ Informe o título da avaliação!'); return; }
+  if (!profQuestions.length) { showToast('⚠️ Adicione pelo menos uma questão!'); return; }
+
+  const av = {
+    id:          'AV-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2,4).toUpperCase(),
+    titulo,
+    icon,
+    criado_em:   new Date().toISOString(),
+    questions:   profQuestions,
+  };
+
+  showToast('☁️ Salvando...');
+  try {
+    const r = await gasPost({ action: 'salvar_avaliacao', avaliacao: av });
+    if (!r.ok) throw new Error(r.erro || 'Falha');
+    assessments.push(av);
+    profQuestions = [];
+    _profTitulo = ''; _profIcon = '';
+    showToast('✅ Avaliação salva com sucesso!');
+    renderHub();
+    // Switch to list tab
+    document.querySelectorAll('.ptab').forEach((t,i) => t.classList.toggle('on', i===1));
+    profCurrentTab = 'lista';
+    renderProfBody();
+  } catch(e) {
+    showToast('❌ Erro ao salvar: ' + e.message);
+  }
+}
+window.profSalvarAv = profSalvarAv;
+
+async function profDeletarAv(id) {
+  if (!confirm('Excluir esta avaliação permanentemente?')) return;
+  try {
+    await gasPost({ action: 'deletar_avaliacao', id });
+    assessments = assessments.filter(a => a.id !== id);
+    delete completions[id];
+    localStorage.setItem('li_completions', JSON.stringify(completions));
+    showToast('🗑 Avaliação removida.');
+    renderHub();
+    renderProfBody();
+  } catch(e) {
+    showToast('❌ Erro ao deletar.');
+  }
+}
+window.profDeletarAv = profDeletarAv;
+
+/* ═══════════════════════════════════════════════════════════
+   VOICE + TTS
+═══════════════════════════════════════════════════════════ */
+let _voz = null;
+function getVoz() {
+  if (_voz) return _voz;
+  const vs = window.speechSynthesis?.getVoices() || [];
+  for (const fn of [v=>v.lang==='pt-BR'&&v.localService, v=>v.lang==='pt-BR', v=>v.lang.startsWith('pt')]) {
+    const v = vs.find(fn); if (v) { _voz=v; return v; }
+  }
+  return null;
+}
+if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = ()=>{ _voz=null; };
+
+// falarTxt: still used for immediate non-queued speech (mic feedback etc)
+function falarTxt(txt) {
+  _falaQueue.length = 0; // clear queue when a direct speech is requested
+  _falando = false;
+  _falarAgora(txt, ()=>{ _falando = false; });
+}
+function stopTTS() {
+  _falaQueue.length = 0;
+  _falando = false;
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  ttsOk=false; setMicState('idle');
+}
+
+function libFalar(txt) {
+  if (!txt) return;
+  const bubble = document.getElementById('voice-bubble');
+  document.getElementById('vb-text').textContent = txt;
+  bubble.classList.add('show');
+  clearTimeout(_introTimer);
+  _introTimer = setTimeout(() => bubble.classList.remove('show'), 8000);
+  // Always use queue so voices don't trample each other
+  falarQueue(txt);
+}
+
+// Interrupt everything and speak immediately (for urgent messages)
+function libFalarUrgente(txt) {
+  if (!txt) return;
+  const bubble = document.getElementById('voice-bubble');
+  document.getElementById('vb-text').textContent = txt;
+  bubble.classList.add('show');
+  clearTimeout(_introTimer);
+  _introTimer = setTimeout(() => bubble.classList.remove('show'), 8000);
+  falarTxt(txt); // bypasses queue
+}
+
+async function toggleGravar() {
+  if (ttsOk) { stopTTS(); return; }
+  if (gravando) { pararGravacao(); return; }
+  await iniciarGravacao();
+}
+window.toggleGravar = toggleGravar;
+
+function getMime() {
+  const t = ['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'];
+  return t.find(m => MediaRecorder.isTypeSupported(m)) || 'audio/webm';
+}
+
+async function iniciarGravacao() {
+  if (!navigator.mediaDevices?.getUserMedia) { showToast('⚠️ Microfone não disponível'); return; }
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({audio:true});
+    achunks=[]; gravando=true;
+    mr = new MediaRecorder(st, { mimeType: getMime() });
+    mr.ondataavailable = e => { if(e.data.size>0) achunks.push(e.data); };
+    mr.onstop = async () => { st.getTracks().forEach(t=>t.stop()); await finGravacao(); };
+    mr.start(200);
+    setMicState('recording');
+  } catch(e) {
+    gravando=false;
+    showToast(e.name==='NotAllowedError'?'⚠️ Microfone negado':'⚠️ '+e.message);
+  }
+}
+
+function pararGravacao() {
+  if (mr && gravando) { gravando=false; setMicState('thinking'); mr.stop(); }
+}
+window.pararGravacao = pararGravacao;
+
+async function finGravacao() {
+  const blob = new Blob(achunks, {type: mr?.mimeType||'audio/webm'});
+  const b64  = await new Promise((rs,rj) => {
+    const rd = new FileReader();
+    rd.onload = () => rs(rd.result.split(',')[1]);
+    rd.onerror = rj; rd.readAsDataURL(blob);
+  });
+  try {
+    const r = await gasPost({ action:'transcribe', audioBase64:b64, mimeType:mr?.mimeType||'audio/webm' });
+    if (r.ok && r.texto) {
+      libFalar(`Você perguntou: "${r.texto}"`);
+      // Send to AI for free-form answer
+      const resp = await gasPost({
+        action: 'chat',
+        student: { nome:S.nome, nivel:S.nivel, pts:S.pts, ac:S.ac, er:S.er, dif:S.dif },
+        historico: [{ role:'user', content: r.texto }],
+      });
+      if (resp.ok && resp.fala) libFalar(resp.fala);
+    } else {
+      showToast('⚠️ Não entendi. Tente novamente.'); setMicState('idle');
+    }
+  } catch(e) { showToast('⚠️ Erro no microfone.'); setMicState('idle'); }
+}
+
+function setMicState(s) {
+  const btn  = document.getElementById('mic-btn');
+  const icon = document.getElementById('mic-icon');
+  btn.className = s === 'idle' ? '' : s;
+  const icons = { recording:'⏹', thinking:'⏳', speaking:'🔊', idle:'🎤' };
+  icon.textContent = icons[s] || '🎤';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   UI HELPERS
+═══════════════════════════════════════════════════════════ */
+function atualizarTopbar() {
+  document.getElementById('tb-badge').textContent = `📖 ${S.nome} · ${S.nivel}`;
+  document.getElementById('tb-pts').textContent   = `⭐ ${S.pts}`;
+}
+
+function salvarLocal() {
+  localStorage.setItem('li_nivel', S.nivel);
+  localStorage.setItem('li_pts',   S.pts);
+  localStorage.setItem('li_ac',    S.ac);
+  localStorage.setItem('li_er',    S.er);
+  localStorage.setItem('li_dif',   JSON.stringify(S.dif));
+}
+
+function subirNivel() {
+  const lvls = ['Iniciante','Intermediário','Avançado'];
+  const cur  = lvls.indexOf(S.nivel);
+  if (cur < lvls.length-1) S.nivel = lvls[cur+1];
+  salvarLocal(); atualizarTopbar();
+  const cfg = {
+    Intermediário:{e:'⭐',t:'Nível Intermediário!',s:'Você está evoluindo muito!'},
+    Avançado:     {e:'🌟',t:'Nível Avançado!',     s:'Incrível! Você domina o conteúdo!'},
+  }[S.nivel] || {e:'✨',t:'Novo Nível!',s:'Continue assim!'};
+  document.getElementById('ls-e').textContent = cfg.e;
+  document.getElementById('ls-t').textContent = cfg.t;
+  document.getElementById('ls-s').textContent = cfg.s;
+  const sp = document.getElementById('lvl-splash');
+  sp.classList.add('show');
+  spawnConfetti();
+  setTimeout(() => sp.classList.remove('show'), 3000);
+  libFalar(`Parabéns! Você subiu para o nível ${S.nivel}!`);
+}
+
+function spawnConfetti() {
+  const cores = ['#e74c3c','#f1c40f','#2ecc71','#3498db','#9b59b6','#e67e22'];
+  for (let i=0;i<16;i++) {
+    const el = document.createElement('div');
+    el.className = 'cf';
+    el.style.cssText = `left:${Math.random()*100}vw;background:${cores[i%cores.length]};
+      width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;
+      border-radius:${Math.random()>.5?'50%':'2px'};
+      animation-delay:${Math.random()*.3}s;animation-duration:${.9+Math.random()*.4}s`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1400);
+  }
+}
+
+let _tt = null;
+function showToast(m) {
+  const t = document.getElementById('toast');
+  t.textContent = m; t.classList.add('show');
+  if (_tt) clearTimeout(_tt);
+  _tt = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+async function gasPost(p) {
+  if (!GAS_URL || GAS_URL.includes('SEU_GAS_URL')) return { ok: false, erro: 'URL não configurada' };
+  const r = await fetch(GAS_URL, { method:'POST', body: JSON.stringify(p) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
+window.addEventListener('beforeunload', () => {
+  if (!S.nome) return;
+  const p = JSON.stringify({ action:'salvar_progresso', ...S, pontos:S.pts, acertos:S.ac, erros:S.er, dificuldades:S.dif });
+  navigator.sendBeacon
+    ? navigator.sendBeacon(GAS_URL, new Blob([p],{type:'application/json'}))
+    : fetch(GAS_URL, {method:'POST', body:p, keepalive:true}).catch(()=>{});
+});
+</script>
+</body>
+</html>
